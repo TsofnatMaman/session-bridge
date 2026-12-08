@@ -15,23 +15,29 @@ function reportBackgroundError(error) {
   console.warn("[session-bridge] background operation skipped", error);
 }
 
+/** The project whose pattern matches this host, if automatic sync is allowed to touch it. */
+async function findAutoSyncProjectFor(targetHost) {
+  const { projects, autoSync } = await getSettings();
+  if (!autoSync || !targetHost) return null;
+
+  const project = findAutoSyncProject(projects, targetHost);
+  if (!project || !hasSelectedSyncOption(project.syncOptions)) return null;
+  if (targetHost === project.sourceHost) return null;
+
+  // A background sync cannot ask for the confirmation that unrelated sites require. The host
+  // already matched this project's pattern, which is what relates it on shared platforms.
+  const needsConfirmation = needsCrossSiteWarning(project.sourceHost, targetHost, {
+    targetMatchesProject: true,
+  });
+  return needsConfirmation ? null : project;
+}
+
 async function syncIfEligible(tabId, tab) {
   if (!tab.url) return;
 
   const targetHost = normalizeHost(tab.url);
-  const { projects, autoSync } = await getSettings();
-  const project = findAutoSyncProject(projects, targetHost);
-  if (
-    !autoSync ||
-    !project ||
-    !hasSelectedSyncOption(project.syncOptions) ||
-    targetHost === project.sourceHost ||
-    !targetHost ||
-    // A background sync cannot ask for the confirmation that unrelated sites require.
-    needsCrossSiteWarning(project.sourceHost, targetHost)
-  ) {
-    return;
-  }
+  const project = await findAutoSyncProjectFor(targetHost);
+  if (!project) return;
 
   // One automatic sync per tab and deployment: later page loads in the same
   // deployment must not overwrite what the user did there (e.g. signing out).

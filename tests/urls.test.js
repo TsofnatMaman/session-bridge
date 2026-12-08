@@ -11,6 +11,7 @@ import {
   normalizeHost,
   normalizeVercelHost,
   originPatternFromUrl,
+  sharedHostingSuffix,
   supportsCookieDomain,
 } from "../src/core/urls.js";
 
@@ -71,8 +72,37 @@ test("computes a registrable-domain approximation", () => {
   assert.equal(baseDomain("localhost"), "localhost");
 });
 
+test("treats every subdomain of a shared hosting platform as its own site", () => {
+  assert.equal(sharedHostingSuffix("evil.vercel.app"), "vercel.app");
+  assert.equal(sharedHostingSuffix("vercel.app"), "");
+  assert.equal(sharedHostingSuffix("app.example.com"), "");
+  assert.equal(baseDomain("evil.vercel.app"), "evil.vercel.app");
+  assert.equal(baseDomain("my-app-git-main-team.vercel.app"), "my-app-git-main-team.vercel.app");
+  assert.equal(baseDomain("www.alice.github.io"), "alice.github.io");
+});
+
+test("warns when a session would reach another owner on a shared platform", () => {
+  assert.equal(needsCrossSiteWarning("my-app.vercel.app", "evil.vercel.app"), true);
+  assert.equal(needsCrossSiteWarning("alice.github.io", "bob.github.io"), true);
+  // The project's own target pattern is what relates previews of one project.
+  assert.equal(
+    needsCrossSiteWarning("my-app.vercel.app", "my-app-abc-team.vercel.app", {
+      targetMatchesProject: true,
+    }),
+    false,
+  );
+  // A matching pattern never excuses a different platform or a different registrable domain.
+  assert.equal(
+    needsCrossSiteWarning("my-app.vercel.app", "bank.com", { targetMatchesProject: true }),
+    true,
+  );
+  assert.equal(
+    needsCrossSiteWarning("my-app.vercel.app", "alice.github.io", { targetMatchesProject: true }),
+    true,
+  );
+});
+
 test("warns only when a session would reach an unrelated site", () => {
-  assert.equal(needsCrossSiteWarning("a.vercel.app", "b.vercel.app"), false);
   assert.equal(needsCrossSiteWarning("app.example.com", "staging.example.com"), false);
   assert.equal(needsCrossSiteWarning("app.example.com", "localhost"), false);
   assert.equal(needsCrossSiteWarning("app.example.com", "other.org"), true);

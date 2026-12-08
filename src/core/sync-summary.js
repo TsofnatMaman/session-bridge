@@ -1,6 +1,5 @@
 import { normalizeSyncOptions } from "./sync-options.js";
-
-const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+import { plural } from "./text.js";
 
 function emptyOutcome(result, fromPersona) {
   if (result.cookies?.failed > 0) {

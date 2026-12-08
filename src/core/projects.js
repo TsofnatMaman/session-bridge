@@ -1,22 +1,20 @@
-import { normalizeHost, normalizeVercelHost, VERCEL_SUFFIX } from "./urls.js";
+import { normalizeHost, normalizeVercelHost, sharedHostingSuffix, VERCEL_SUFFIX } from "./urls.js";
 import { normalizeSyncOptions } from "./sync-options.js";
-
-function newProjectId() {
-  return (
-    globalThis.crypto?.randomUUID?.() ??
-    `project-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
-}
 
 function cleanLabel(value, fallback) {
   const label = typeof value === "string" ? value.trim().slice(0, 60) : "";
   return label || fallback;
 }
 
+/** Fixed characters a pattern needs next to its wildcard on a shared-hosting platform. */
+const MIN_FIXED_OWNER_CHARS = 3;
+
 /**
  * Normalizes an automatic-routing host pattern such as marketing-*.vercel.app or
  * *.staging.example.com. One wildcard at most, and the part after it must name a
  * real domain (at least two labels) so a pattern can never match whole TLDs.
+ * On shared platforms (vercel.app, github.io, ...) the wildcard label must also keep a
+ * few fixed characters, so a pattern like *.vercel.app can never match strangers' sites.
  */
 export function normalizeTargetPattern(input) {
   if (typeof input !== "string") return "";
@@ -44,6 +42,17 @@ export function normalizeTargetPattern(input) {
     return "";
   }
 
+  const shared = sharedHostingSuffix(candidate);
+  if (shared && wildcards > 0) {
+    const ownerLabel = candidate
+      .slice(0, -(shared.length + 1))
+      .split(".")
+      .at(-1);
+    if (ownerLabel.includes("*") && ownerLabel.replace(/\*/g, "").length < MIN_FIXED_OWNER_CHARS) {
+      return "";
+    }
+  }
+
   return candidate;
 }
 
@@ -69,7 +78,7 @@ export function normalizeProject(input = {}, requestedId) {
   const providedId = typeof requestedId === "string" ? requestedId.trim() : "";
 
   return {
-    id: providedId || newProjectId(),
+    id: providedId || crypto.randomUUID(),
     label: cleanLabel(input.label, sourceHost),
     sourceHost,
     targetPattern,

@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Session Bridge",
   "version": "2.0.0",
+  "minimum_chrome_version": "119",
   "description": "Switch between saved test users and carry a signed-in session across Vercel deployments without logging in again.",
   "icons": {
     "16": "icons/icon-16.png",

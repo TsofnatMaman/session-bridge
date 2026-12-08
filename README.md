@@ -15,7 +15,11 @@ purposes:
 
 It also works with `localhost` and any other http(s) site. It has no backend, no accounts and no
 network access of its own, and it is independent of your framework, database and authentication
-provider.
+provider. Cookies and storage values never leave your Chrome profile. Project settings (names,
+hostnames and patterns, but no cookies or storage values) are kept in `chrome.storage.sync`, so
+Chrome may sync them to your Google account if Chrome Sync is on.
+
+Requires Chrome 119 or newer.
 
 ## Features
 
@@ -41,7 +45,8 @@ provider.
 - **Choose what to copy** per project: cookies, Local Storage, Session Storage (all by default).
   `HttpOnly` and partitioned cookies are included when Chrome allows it; path, expiry, `Secure`,
   `SameSite` and partition data are preserved.
-- **Safety checks**: syncing between unrelated sites stays disabled until you acknowledge that the
+- **Safety checks**: syncing to a site outside the project (a different domain, or another owner's
+  subdomain on a shared platform such as `vercel.app`) stays disabled until you acknowledge that the
   destination will receive the source's session. Values are never displayed or sent anywhere.
 
 ## Install
@@ -76,19 +81,25 @@ current Chrome profile; removing a project removes its personas.
 A target pattern allows at most one `*` and must end in a real domain (at least two fixed labels), so
 `*.com` is rejected. For a Vercel source such as `my-app.vercel.app`, the suggested pattern
 `my-app-*.vercel.app` matches Vercel's preview names. Auto-sync refuses to guess when more than one
-project matches a host, and it never copies a session between unrelated sites.
+project matches a host, and it never auto-syncs to a different registrable domain.
+
+On shared platforms such as `vercel.app`, `github.io` or `netlify.app`, every subdomain belongs to a
+different owner, so a pattern needs at least three fixed characters next to its wildcard
+(`*.vercel.app` is rejected). Vercel names are only unique per team, so another team's project
+called `my-app-admin` would also match `my-app-*.vercel.app`. **Include your team slug when you
+know it**, for example `my-app-*-myteam.vercel.app`, so only your own previews match.
 
 ## Permissions
 
-| Permission                            | Why it is needed                                                                                                 |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `tabs`, `storage`                     | Find source and destination tabs; store settings.                                                                |
-| `cookies`                             | Read and set cookies for permitted hosts.                                                                        |
-| `scripting`                           | Read and write Local Storage and Session Storage in the selected tabs.                                           |
-| `debugger`                            | Short-lived fallback when the Cookies API omits cookies visible in DevTools. Chrome may show a debugging banner. |
-| `unlimitedStorage`                    | Keep several persona snapshots.                                                                                  |
-| `https://*.vercel.app/*`              | Granted at install for Vercel deployments.                                                                       |
-| Optional: `https://*/*`, `http://*/*` | Requested per site, only when you sync or save a persona.                                                        |
+| Permission                            | Why it is needed                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`, `storage`                     | Find source and destination tabs; store settings.                                                                         |
+| `cookies`                             | Read and set cookies for permitted hosts.                                                                                 |
+| `scripting`                           | Read and write Local Storage and Session Storage in the selected tabs.                                                    |
+| `debugger`                            | Short-lived fallback, used only when the Cookies API returns no cookies for the page. Chrome may show a debugging banner. |
+| `unlimitedStorage`                    | Keep several persona snapshots.                                                                                           |
+| `https://*.vercel.app/*`              | Granted at install for Vercel deployments.                                                                                |
+| Optional: `https://*/*`, `http://*/*` | Requested per site, only when you sync or save a persona.                                                                 |
 
 ## Security and privacy
 
@@ -98,7 +109,7 @@ vulnerability.
 
 ## Development
 
-Requires Node.js 20 or newer.
+Requires Node.js 20 or newer. The extension itself needs Chrome 119 or newer.
 
 ```bash
 npm ci

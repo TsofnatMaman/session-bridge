@@ -24,6 +24,15 @@ test("normalizes a Vercel-only automatic target pattern", () => {
   assert.equal(normalizeTargetPattern("one**.vercel.app"), "");
 });
 
+test("rejects patterns that would match strangers on a shared hosting platform", () => {
+  assert.equal(normalizeTargetPattern("*.vercel.app"), "");
+  assert.equal(normalizeTargetPattern("a-*.vercel.app"), "");
+  assert.equal(normalizeTargetPattern("*.github.io"), "");
+  assert.equal(normalizeTargetPattern("my-app-*-myteam.vercel.app"), "my-app-*-myteam.vercel.app");
+  // A wildcard below a single owner's subdomain stays inside that owner's site.
+  assert.equal(normalizeTargetPattern("*.myteam.vercel.app"), "*.myteam.vercel.app");
+});
+
 test("suggests a target pattern from the source deployment name", () => {
   assert.equal(defaultTargetPattern("https://my-app.vercel.app"), "my-app-*.vercel.app");
   assert.equal(defaultTargetPattern("not-vercel.example.com"), "");
