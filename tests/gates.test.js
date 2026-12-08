@@ -15,6 +15,13 @@ import {
   syncGuard,
 } from "../gates/rules/architecture.mjs";
 import { duplicateExports } from "../gates/rules/misc.mjs";
+import {
+  cssClasses,
+  cssTokens,
+  domConstruction,
+  noInlineStyles,
+  popupIds,
+} from "../gates/rules/ui.mjs";
 
 /** Writes the given files to a temporary project and returns its root. */
 function project(files) {
@@ -143,4 +150,85 @@ test("duplicate-exports: one exported name has one home", () => {
 
   assert.equal(violations.length, 2);
   assert.match(violations[0].message, /"format" is exported from more than one place/);
+});
+
+test("css-tokens: colors are allowed only in the tokens block", () => {
+  const root = project({
+    "src/a.css": `:root { --ink: #fff; --glass: rgba(0, 0, 0, 0.5); }
+      /* color: #123456; in a comment is fine */
+      .a { color: var(--ink); background: #abc; border: 1px solid red; }
+      #main { color: var(--glass); }
+      .b { box-shadow: 0 0 1px rgba(1, 2, 3, 0.4); }`,
+  });
+  const violations = cssTokens({ root, files: ["src/a.css"], options: options("css-tokens") });
+
+  assert.deepEqual(messages(violations), [
+    'Color literal "#abc" outside the tokens block',
+    'Color literal "red" outside the tokens block',
+    'Color literal "rgba(…)" outside the tokens block',
+  ]);
+  assert.deepEqual(
+    violations.map((violation) => violation.line),
+    [3, 3, 5],
+  );
+});
+
+test("no-inline-styles: HTML and script cannot style elements directly", () => {
+  const root = project({
+    "src/a.html": '<p style="color: red">x</p>\n<style>p {}</style>',
+    "src/a.js": 'el.style.color = "x";\nel.setAttribute("style", "x");\nel.hidden = true;\n',
+  });
+  const files = ["src/a.html", "src/a.js"];
+  const violations = noInlineStyles({ root, files, options: options("no-inline-styles") });
+
+  assert.equal(violations.length, 4);
+});
+
+test("dom-construction: only approved elements can be created", () => {
+  const root = project({
+    "src/a.js":
+      'document.createElement("option");\ndocument.createElement("div");\ndocument.createElement(tag);\n',
+  });
+  const violations = domConstruction({
+    root,
+    files: ["src/a.js"],
+    options: options("dom-construction"),
+  });
+
+  assert.deepEqual(messages(violations), [
+    "Creating <div> in script is not approved",
+    "Creating an element from a variable in script is not approved",
+  ]);
+});
+
+test("popup-ids: script and HTML agree, and aria references count as use", () => {
+  const root = project({
+    "src/popup.html":
+      '<h2 id="title"></h2><section aria-labelledby="title"></section><input id="a"><input id="a"><input id="orphan">',
+    "src/popup.js": 'const elementIds = ["a", "missing"];\n',
+  });
+  const violations = popupIds({ root, options: { ...options("popup-ids"), htmlOnly: [] } });
+
+  assert.deepEqual(messages(violations), [
+    'Duplicate id "a"',
+    '"missing" is looked up but src/popup.html has no such id',
+    'id "orphan" is never used by src/popup.js',
+  ]);
+});
+
+test("css-classes: used and styled classes match", () => {
+  const root = project({
+    "src/popup.html": '<div class="card unstyled"></div>',
+    "src/popup.css":
+      ".card { margin: 0.5em; }\n@media (width < 10px) {\n  .dead { color: var(--x); }\n}\n",
+  });
+  const violations = cssClasses({
+    root,
+    options: { ...options("css-classes"), dynamicClasses: [] },
+  });
+
+  assert.deepEqual(messages(violations), [
+    'Class "unstyled" is used but never styled',
+    'Class "dead" is styled but never used',
+  ]);
 });

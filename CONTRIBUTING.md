@@ -47,6 +47,11 @@ enforce rules that reviews tend to miss, especially in AI-assisted changes:
 | `no-network`           | `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon` or remote imports appear in `src/` |
 | `no-unsafe-code`       | `eval`, `new Function`, string timers or HTML injection appear in `src/`                |
 | `manifest-permissions` | A permission or host pattern is added, unused, or undeclared                            |
+| `css-tokens`           | A color literal appears in CSS outside the `:root` tokens block                         |
+| `no-inline-styles`     | HTML has a `style` attribute or `<style>`, or script sets styles directly               |
+| `dom-construction`     | Script creates an element that is not approved; the layout belongs in the HTML          |
+| `popup-ids`            | The ids `popup.js` looks up and the ids in `popup.html` differ                          |
+| `css-classes`          | A class is used but not styled, or styled but not used                                  |
 | `duplicate-exports`    | The same name is exported from two modules                                              |
 | `protected-files`      | A gate, the manifest, the CI workflow or an agent file changed without approval         |
 

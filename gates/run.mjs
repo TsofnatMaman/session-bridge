@@ -15,6 +15,7 @@ import {
   syncGuard,
 } from "./rules/architecture.mjs";
 import { duplicateExports, protectedFiles } from "./rules/misc.mjs";
+import { cssClasses, cssTokens, domConstruction, noInlineStyles, popupIds } from "./rules/ui.mjs";
 
 const RULES = {
   "protected-files": protectedFiles,
@@ -24,6 +25,11 @@ const RULES = {
   "no-network": noNetwork,
   "no-unsafe-code": noUnsafeCode,
   "manifest-permissions": manifestPermissions,
+  "css-tokens": cssTokens,
+  "no-inline-styles": noInlineStyles,
+  "dom-construction": domConstruction,
+  "popup-ids": popupIds,
+  "css-classes": cssClasses,
   "duplicate-exports": duplicateExports,
 };
 

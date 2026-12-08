@@ -12,6 +12,9 @@ When a gate fails, fix the code, not the gate.
   `syncStoredState`, and each must check the destination with `needsCrossSiteWarning`.
 - **No network, no dynamic code**: no `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `eval`,
   `new Function` or `innerHTML`. Build DOM nodes and set `textContent`.
+- **UI**: colors exist only as tokens in the `:root` block of `src/popup.css`; use `var(--…)`.
+  No `style` attributes, no `element.style`, no `<style>`. Put markup in `popup.html` and toggle
+  `hidden` or data attributes. Every id and class must be both defined and used.
 - **Permissions**: do not add a permission or host pattern. Stop and ask.
 - **Reuse**: before adding a helper, search for one. The same name must not be exported twice.
 - **Tests**: logic in `core/` needs unit tests. Never log, display or transmit cookie or storage values.

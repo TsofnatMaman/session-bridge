@@ -97,6 +97,38 @@ export default {
       ],
     },
 
+    // One place defines colors; the stylesheet and the script only reference them.
+    "css-tokens": {
+      files: ["src/**/*.css"],
+      tokenSelectors: [":root"],
+    },
+
+    // The look lives in popup.css. Script toggles `hidden`, data attributes and text, never styles.
+    "no-inline-styles": {
+      files: ["src/**/*.{html,js}"],
+    },
+
+    // The popup's layout is in popup.html; script only creates the elements listed here.
+    "dom-construction": {
+      files: ["src/**/*.js"],
+      allowedElements: ["option"],
+    },
+
+    "popup-ids": {
+      files: ["src/popup.html"],
+      html: "src/popup.html",
+      script: "src/popup.js",
+      listName: "elementIds",
+      htmlOnly: [],
+    },
+
+    "css-classes": {
+      files: ["src/popup.html"],
+      html: "src/popup.html",
+      css: "src/popup.css",
+      dynamicClasses: [],
+    },
+
     "duplicate-exports": {
       files: ["src/**/*.js"],
       ignoreNames: [],
