@@ -1,3 +1,5 @@
+import { STORAGE_TYPES } from "../core/sync-options.js";
+
 const VAULT_KEY = "persona-vault-v1";
 
 function cleanLabel(value) {
@@ -29,8 +31,7 @@ function normalizeState(state) {
     cookies: Array.isArray(state?.cookies) ? state.cookies : [],
     cookieTransport:
       state?.cookieTransport === "devtools-protocol" ? "devtools-protocol" : "cookies",
-    localStorage: entries(state?.localStorage),
-    sessionStorage: entries(state?.sessionStorage),
+    ...Object.fromEntries(STORAGE_TYPES.map(({ key }) => [key, entries(state?.[key])])),
   };
 }
 
@@ -110,14 +111,20 @@ export async function getActivePersona(projectId) {
   return persona ? { ...persona, state: cloneState(persona.state) } : null;
 }
 
-export async function setActivePersona(projectId, personaId) {
+/** Reads a project's personas, applies `update` to them and stores the bucket it returns. */
+async function updateBucket(projectId, update) {
   const vault = await readVault();
-  const bucket = projectBucket(vault, projectId);
-  const activePersonaId = bucket.personas.some((persona) => persona.id === personaId)
-    ? personaId
-    : "";
-  vault.projects[projectId] = { ...bucket, activePersonaId };
+  const next = update(projectBucket(vault, projectId));
+  vault.projects[projectId] = next;
   await writeVault(vault);
+  return next;
+}
+
+export async function setActivePersona(projectId, personaId) {
+  const { activePersonaId } = await updateBucket(projectId, (bucket) => ({
+    ...bucket,
+    activePersonaId: bucket.personas.some((persona) => persona.id === personaId) ? personaId : "",
+  }));
   return activePersonaId;
 }
 
@@ -134,42 +141,38 @@ export async function savePersonaSnapshot({ projectId, personaId = "", label, st
     throw new Error("No cookies or browser storage were available to save.");
   }
 
-  const vault = await readVault();
-  const bucket = projectBucket(vault, projectId);
-  const existing = bucket.personas.find((persona) => persona.id === personaId);
-  const duplicate = bucket.personas.find(
-    (persona) =>
-      persona.id !== existing?.id &&
-      persona.label.trim().toLowerCase() === normalizedLabel.toLowerCase(),
-  );
-  if (duplicate) {
-    throw new Error(`A persona named “${duplicate.label}” already exists in this project.`);
-  }
-  const id = existing?.id ?? crypto.randomUUID();
-  const snapshot = {
-    id,
-    label: normalizedLabel,
-    capturedAt: new Date().toISOString(),
-    state: cloneState(normalizedState),
-  };
-  const personas = existing
-    ? bucket.personas.map((persona) => (persona.id === id ? snapshot : persona))
-    : [...bucket.personas, snapshot];
+  let snapshot;
+  await updateBucket(projectId, (bucket) => {
+    const existing = bucket.personas.find((persona) => persona.id === personaId);
+    const duplicate = bucket.personas.find(
+      (persona) =>
+        persona.id !== existing?.id &&
+        persona.label.trim().toLowerCase() === normalizedLabel.toLowerCase(),
+    );
+    if (duplicate) {
+      throw new Error(`A persona named “${duplicate.label}” already exists in this project.`);
+    }
 
-  vault.projects[projectId] = { activePersonaId: id, personas };
-  await writeVault(vault);
+    const id = existing?.id ?? crypto.randomUUID();
+    snapshot = {
+      id,
+      label: normalizedLabel,
+      capturedAt: new Date().toISOString(),
+      state: cloneState(normalizedState),
+    };
+    const personas = existing
+      ? bucket.personas.map((persona) => (persona.id === id ? snapshot : persona))
+      : [...bucket.personas, snapshot];
+    return { activePersonaId: id, personas };
+  });
   return publicPersona(snapshot);
 }
 
 export async function removePersona(projectId, personaId) {
-  const vault = await readVault();
-  const bucket = projectBucket(vault, projectId);
-  const personas = bucket.personas.filter((persona) => persona.id !== personaId);
-  vault.projects[projectId] = {
-    personas,
+  await updateBucket(projectId, (bucket) => ({
+    personas: bucket.personas.filter((persona) => persona.id !== personaId),
     activePersonaId: bucket.activePersonaId === personaId ? "" : bucket.activePersonaId,
-  };
-  await writeVault(vault);
+  }));
 }
 
 export async function removeProjectPersonas(projectId) {

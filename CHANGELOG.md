@@ -21,7 +21,8 @@ All notable changes to this project are documented here. The format follows
 - Target patterns on shared platforms must keep at least three fixed characters next to the wildcard,
   so patterns such as `*.vercel.app` are rejected.
 - Internal cleanup for readability: the popup renders from one view model split into small render
-  functions, duplicated cookie code is shared, and unreachable fallbacks were removed.
+  functions, duplicated cookie code is shared, data types are defined in one table, and
+  unreachable fallbacks were removed.
 - README and SECURITY now state that project settings use `chrome.storage.sync`, recommend including
   the team slug in Vercel patterns and document when the debugger fallback runs.
 

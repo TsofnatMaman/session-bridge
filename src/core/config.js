@@ -23,23 +23,21 @@ function resolveActiveProjectId(projects, requestedId) {
     : (projects[0]?.id ?? "");
 }
 
-export async function getSettings() {
-  const saved = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  const projects = normalizeProjects(saved.projects);
-  const activeProjectId = resolveActiveProjectId(projects, saved.activeProjectId);
+function normalizeSettings(raw) {
+  const projects = normalizeProjects(raw?.projects);
+  return {
+    projects,
+    activeProjectId: resolveActiveProjectId(projects, raw?.activeProjectId),
+    autoSync: Boolean(raw?.autoSync),
+  };
+}
 
-  return { projects, activeProjectId, autoSync: Boolean(saved.autoSync) };
+export async function getSettings() {
+  return normalizeSettings(await chrome.storage.sync.get(DEFAULT_SETTINGS));
 }
 
 export async function saveSettings(settings) {
-  const projects = normalizeProjects(settings.projects);
-  const activeProjectId = resolveActiveProjectId(projects, settings.activeProjectId);
-
-  const normalized = {
-    projects,
-    activeProjectId,
-    autoSync: Boolean(settings.autoSync),
-  };
+  const normalized = normalizeSettings(settings);
   await chrome.storage.sync.set(normalized);
   return normalized;
 }

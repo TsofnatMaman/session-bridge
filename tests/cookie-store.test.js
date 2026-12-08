@@ -6,6 +6,22 @@ const PREVIEW = { id: 2, url: "https://my-app-abc-team.vercel.app/dashboard" };
 const LOCAL = { id: 3, url: "http://localhost:3000/" };
 const tabs = new Map([SOURCE, PREVIEW, LOCAL].map((tab) => [tab.id, tab]));
 
+function fakeStorage(initial = []) {
+  const map = new Map(initial);
+  return {
+    get length() {
+      return map.size;
+    },
+    key: (index) => [...map.keys()][index] ?? null,
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, String(value)),
+    clear: () => map.clear(),
+    entries: () => [...map.entries()],
+  };
+}
+const emptyPage = () => ({ localStorage: fakeStorage(), sessionStorage: fakeStorage() });
+const pages = new Map();
+
 const calls = { set: [], getAll: [], debugger: [], detach: 0 };
 const behavior = {
   getAll: () => [],
@@ -36,7 +52,13 @@ globalThis.chrome = {
       calls.detach += 1;
     },
   },
-  scripting: { executeScript: async () => [{ result: {} }] },
+  scripting: {
+    executeScript: async ({ target, func, args = [] }) => {
+      const pageStorage = pages.get(target.tabId) ?? emptyPage();
+      globalThis.window = pageStorage;
+      return [{ result: func(...args) }];
+    },
+  },
 };
 
 const { readTabState, syncStoredState } = await import("../src/platform/cookie-store.js");
@@ -245,4 +267,27 @@ test("stored DevTools-Protocol cookies are written back through the same channel
   assert.equal(calls.set.length, 0);
   assert.equal(result.cookies.copied, 1);
   assert.equal(calls.detach, 1);
+});
+
+test("storage is read from and replaced in only the selected areas", async () => {
+  pages.set(1, {
+    localStorage: fakeStorage([["theme", "dark"]]),
+    sessionStorage: fakeStorage([["step", "2"]]),
+  });
+  pages.set(2, {
+    localStorage: fakeStorage([["stale", "x"]]),
+    sessionStorage: fakeStorage([["keep", "me"]]),
+  });
+  const localOnly = { cookies: false, localStorage: true, sessionStorage: false };
+
+  const state = await readTabState(1, localOnly);
+  assert.deepEqual(state.localStorage, [["theme", "dark"]]);
+  assert.deepEqual(state.sessionStorage, []);
+
+  const result = await syncStoredState(state, 2, localOnly);
+  assert.deepEqual(result.localStorage, { copied: 1 });
+  assert.deepEqual(result.sessionStorage, { copied: 0 });
+  assert.deepEqual(result.appliedTypes, ["Local Storage"]);
+  assert.deepEqual(pages.get(2).localStorage.entries(), [["theme", "dark"]]);
+  assert.deepEqual(pages.get(2).sessionStorage.entries(), [["keep", "me"]]);
 });

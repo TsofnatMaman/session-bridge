@@ -1,4 +1,4 @@
-import { normalizeSyncOptions } from "./sync-options.js";
+import { normalizeSyncOptions, STORAGE_TYPES } from "./sync-options.js";
 import { plural } from "./text.js";
 
 function emptyOutcome(result, fromPersona) {
@@ -28,14 +28,11 @@ export function describeSyncResult(result, syncOptions, { fromPersona = false } 
   if (options.cookies && result.cookies.copied > 0) {
     parts.push(`${plural(result.cookies.copied, "cookie")} copied`);
   }
-  for (const [enabled, label, area] of [
-    [options.localStorage, "Local Storage", result.localStorage],
-    [options.sessionStorage, "Session Storage", result.sessionStorage],
-  ]) {
-    if (!enabled) continue;
+  for (const { key, label } of STORAGE_TYPES) {
+    if (!options[key]) continue;
     parts.push(
-      area.copied > 0
-        ? `${label} replaced (${plural(area.copied, "item")})`
+      result[key].copied > 0
+        ? `${label} replaced (${plural(result[key].copied, "item")})`
         : `${label} cleared (source had none)`,
     );
   }

@@ -134,6 +134,13 @@ async function loadProject() {
   return { settings, project: projectForId(settings) };
 }
 
+function makeOption(value, text) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = text;
+  return option;
+}
+
 function formatCapturedAt(iso) {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
@@ -275,16 +282,10 @@ function renderCopyOptions({ project, syncOptions, hasSelectedTypes }) {
 }
 
 function renderPersonas({ project, sourceTab, personaState, activePersona }) {
-  const liveOption = document.createElement("option");
-  liveOption.value = "";
-  liveOption.textContent = "Live source session";
-  const personaOptions = personaState.personas.map((persona) => {
-    const option = document.createElement("option");
-    option.value = persona.id;
-    option.textContent = persona.label;
-    return option;
-  });
-  elements.personaSelect.replaceChildren(liveOption, ...personaOptions);
+  elements.personaSelect.replaceChildren(
+    makeOption("", "Live source session"),
+    ...personaState.personas.map((persona) => makeOption(persona.id, persona.label)),
+  );
   elements.personaSelect.value = personaState.activePersonaId;
   elements.personaName.value = activePersona?.label ?? "";
 
@@ -435,16 +436,10 @@ function statusNotice(view) {
 }
 
 function replaceProjectOptions(projects) {
-  const options = projects.map((project) => {
-    const option = document.createElement("option");
-    option.value = project.id;
-    option.textContent = project.label;
-    return option;
-  });
-  const addOption = document.createElement("option");
-  addOption.value = "";
-  addOption.textContent = "+ Add project";
-  elements.projectSelect.replaceChildren(...options, addOption);
+  elements.projectSelect.replaceChildren(
+    ...projects.map((project) => makeOption(project.id, project.label)),
+    makeOption("", "+ Add project"),
+  );
   elements.projectSelect.value = editingProjectId;
 }
 
