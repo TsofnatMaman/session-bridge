@@ -1,4 +1,4 @@
-import { normalizeSyncOptions } from "../core/sync-options.js";
+import { normalizeSyncOptions, STORAGE_TYPES } from "../core/sync-options.js";
 import { cookieSiteFromUrl, normalizeHost, supportsCookieDomain } from "../core/urls.js";
 
 function hostMatchesCookieDomain(host, domain) {
@@ -68,6 +68,12 @@ async function withDebugger(tabId, operation) {
   }
 }
 
+/** DevTools Protocol sameSite values mapped to the ones the cookies API uses. */
+const SAME_SITE_FROM_PROTOCOL = { Strict: "strict", Lax: "lax", None: "no_restriction" };
+const SAME_SITE_TO_PROTOCOL = Object.fromEntries(
+  Object.entries(SAME_SITE_FROM_PROTOCOL).map(([protocol, api]) => [api, protocol]),
+);
+
 function protocolCookieToCookie(cookie) {
   return {
     name: cookie.name,
@@ -76,12 +82,7 @@ function protocolCookieToCookie(cookie) {
     path: cookie.path,
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
-    sameSite:
-      {
-        Strict: "strict",
-        Lax: "lax",
-        None: "no_restriction",
-      }[cookie.sameSite] ?? "unspecified",
+    sameSite: SAME_SITE_FROM_PROTOCOL[cookie.sameSite] ?? "unspecified",
     session: cookie.session,
     expirationDate: cookie.expires >= 0 ? cookie.expires : undefined,
     hostOnly: !cookie.domain.startsWith("."),
@@ -121,15 +122,14 @@ async function readTabCookies(tabId) {
   };
 }
 
-function emptyStorageSnapshot() {
-  return { localStorage: [], sessionStorage: [] };
-}
+const storageKeys = STORAGE_TYPES.map(({ key }) => key);
 
 /** Reads the tab's Local Storage and Session Storage through Chrome's scripting API. */
-async function readTabStorage(tabId) {
+async function readTabStorage(tabId, keys) {
   const [injection] = await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => {
+    args: [keys],
+    func: (areas) => {
       const read = (storage) => {
         const entries = [];
         for (let index = 0; index < storage.length; index += 1) {
@@ -138,34 +138,27 @@ async function readTabStorage(tabId) {
         }
         return entries;
       };
-      return {
-        localStorage: read(window.localStorage),
-        sessionStorage: read(window.sessionStorage),
-      };
+      return Object.fromEntries(areas.map((area) => [area, read(window[area])]));
     },
   });
   const snapshot = injection?.result;
-  return {
-    localStorage: Array.isArray(snapshot?.localStorage) ? snapshot.localStorage : [],
-    sessionStorage: Array.isArray(snapshot?.sessionStorage) ? snapshot.sessionStorage : [],
-  };
+  return Object.fromEntries(
+    keys.map((key) => [key, Array.isArray(snapshot?.[key]) ? snapshot[key] : []]),
+  );
 }
 
 /** Captures the complete browser state currently supported by this extension. */
 export async function readTabState(tabId, syncOptions) {
   const options = normalizeSyncOptions(syncOptions);
+  const selectedStorage = storageKeys.filter((key) => options[key]);
   const cookies = options.cookies
     ? await readTabCookies(tabId)
     : { cookies: [], transport: "cookies" };
-  const storage =
-    options.localStorage || options.sessionStorage
-      ? await readTabStorage(tabId)
-      : emptyStorageSnapshot();
+  const storage = selectedStorage.length > 0 ? await readTabStorage(tabId, selectedStorage) : {};
   return {
     cookies: cookies.cookies,
     cookieTransport: cookies.transport,
-    localStorage: options.localStorage ? storage.localStorage : [],
-    sessionStorage: options.sessionStorage ? storage.sessionStorage : [],
+    ...Object.fromEntries(storageKeys.map((key) => [key, storage[key] ?? []])),
   };
 }
 
@@ -187,32 +180,9 @@ function shouldSetCookieDomain(cookie, targetUrl) {
   );
 }
 
-function targetCookieDetails(cookie, target) {
-  const details = {
-    url: cookieUrl(target.url.origin, cookie.path),
-    name: cookie.name,
-    value: cookie.value,
-    path: cookie.path,
-    secure: cookie.secure,
-    httpOnly: cookie.httpOnly,
-    sameSite: cookie.sameSite,
-    storeId: target.storeId,
-  };
-
-  if (!cookie.session && Number.isFinite(cookie.expirationDate)) {
-    details.expirationDate = cookie.expirationDate;
-  }
-  if (shouldSetCookieDomain(cookie, target.url)) {
-    details.domain = target.url.hostname;
-  }
-  if (cookie.partitionKey) {
-    details.partitionKey = retargetPartitionKey(cookie.partitionKey, target.url);
-  }
-  return details;
-}
-
-function targetProtocolCookie(cookie, targetUrl) {
-  const details = {
+/** The fields both ways of writing a cookie share, aimed at the destination site. */
+function targetCookieFields(cookie, targetUrl) {
+  const fields = {
     name: cookie.name,
     value: cookie.value,
     url: cookieUrl(targetUrl.origin, cookie.path),
@@ -220,19 +190,38 @@ function targetProtocolCookie(cookie, targetUrl) {
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
   };
+  if (shouldSetCookieDomain(cookie, targetUrl)) fields.domain = targetUrl.hostname;
+  if (cookie.partitionKey) {
+    fields.partitionKey = retargetPartitionKey(cookie.partitionKey, targetUrl);
+  }
+  return fields;
+}
 
-  const sameSite = { strict: "Strict", lax: "Lax", no_restriction: "None" }[cookie.sameSite];
+/** The expiry of a persistent cookie, in seconds since the epoch; undefined for session cookies. */
+function persistentExpiry(cookie) {
+  return !cookie.session && Number.isFinite(cookie.expirationDate)
+    ? cookie.expirationDate
+    : undefined;
+}
+
+function targetCookieDetails(cookie, target) {
+  const details = {
+    ...targetCookieFields(cookie, target.url),
+    sameSite: cookie.sameSite,
+    storeId: target.storeId,
+  };
+  const expiry = persistentExpiry(cookie);
+  if (expiry !== undefined) details.expirationDate = expiry;
+  return details;
+}
+
+function targetProtocolCookie(cookie, targetUrl) {
+  const details = targetCookieFields(cookie, targetUrl);
+  const sameSite = SAME_SITE_TO_PROTOCOL[cookie.sameSite];
   if (sameSite) details.sameSite = sameSite;
   if (cookie.priority) details.priority = cookie.priority;
-  if (!cookie.session && Number.isFinite(cookie.expirationDate)) {
-    details.expires = cookie.expirationDate;
-  }
-  if (shouldSetCookieDomain(cookie, targetUrl)) {
-    details.domain = targetUrl.hostname;
-  }
-  if (cookie.partitionKey) {
-    details.partitionKey = retargetPartitionKey(cookie.partitionKey, targetUrl);
-  }
+  const expiry = persistentExpiry(cookie);
+  if (expiry !== undefined) details.expires = expiry;
   return details;
 }
 
@@ -275,39 +264,25 @@ async function copyStoredCookies(cookies, transport, targetTabId) {
   return { ...result, sourceCount: cookies.length };
 }
 
-async function writeTabStorage(tabId, state, options) {
+/** Replaces the chosen storage areas of a tab. Returns how many items each now holds. */
+async function writeTabStorage(tabId, state, keys) {
+  const snapshot = Object.fromEntries(
+    keys.map((key) => [key, Array.isArray(state?.[key]) ? state[key] : []]),
+  );
   const [injection] = await chrome.scripting.executeScript({
     target: { tabId },
-    args: [
-      {
-        localStorage: Array.isArray(state?.localStorage) ? state.localStorage : [],
-        sessionStorage: Array.isArray(state?.sessionStorage) ? state.sessionStorage : [],
-      },
-      options.localStorage,
-      options.sessionStorage,
-    ],
-    func: (snapshot, copyLocalStorage, copySessionStorage) => {
-      const replace = (storage, entries) => {
-        storage.clear();
-        for (const [key, value] of entries) storage.setItem(key, value);
-        return entries.length;
-      };
-      return {
-        localStorageCopied: copyLocalStorage
-          ? replace(window.localStorage, snapshot.localStorage)
-          : 0,
-        sessionStorageCopied: copySessionStorage
-          ? replace(window.sessionStorage, snapshot.sessionStorage)
-          : 0,
-      };
+    args: [snapshot],
+    func: (areas) => {
+      const copied = {};
+      for (const [area, entries] of Object.entries(areas)) {
+        window[area].clear();
+        for (const [key, value] of entries) window[area].setItem(key, value);
+        copied[area] = entries.length;
+      }
+      return copied;
     },
   });
-  return (
-    injection?.result ?? {
-      localStorageCopied: 0,
-      sessionStorageCopied: 0,
-    }
-  );
+  return Object.fromEntries(keys.map((key) => [key, injection?.result?.[key] ?? 0]));
 }
 
 /**
@@ -324,8 +299,7 @@ export async function syncStoredState(state, targetTabId, syncOptions) {
     sourceCount: 0,
     appliedTypes: [],
     cookies: { copied: 0, failed: 0 },
-    localStorage: { copied: 0 },
-    sessionStorage: { copied: 0 },
+    ...Object.fromEntries(storageKeys.map((key) => [key, { copied: 0 }])),
   };
 
   if (options.cookies) {
@@ -337,16 +311,15 @@ export async function syncStoredState(state, targetTabId, syncOptions) {
     if (cookies.copied > 0) result.appliedTypes.push("Cookies");
   }
 
-  if (options.localStorage || options.sessionStorage) {
-    const storage = await writeTabStorage(targetTabId, source, options);
-    const localSourceCount = options.localStorage ? (source.localStorage?.length ?? 0) : 0;
-    const sessionSourceCount = options.sessionStorage ? (source.sessionStorage?.length ?? 0) : 0;
-    result.localStorage = { copied: storage.localStorageCopied };
-    result.sessionStorage = { copied: storage.sessionStorageCopied };
-    result.copied += storage.localStorageCopied + storage.sessionStorageCopied;
-    result.sourceCount += localSourceCount + sessionSourceCount;
-    if (options.localStorage) result.appliedTypes.push("Local Storage");
-    if (options.sessionStorage) result.appliedTypes.push("Session Storage");
+  const selectedStorage = storageKeys.filter((key) => options[key]);
+  if (selectedStorage.length > 0) {
+    const copied = await writeTabStorage(targetTabId, source, selectedStorage);
+    for (const key of selectedStorage) {
+      result[key] = { copied: copied[key] };
+      result.copied += copied[key];
+      result.sourceCount += Array.isArray(source[key]) ? source[key].length : 0;
+      result.appliedTypes.push(STORAGE_TYPES.find((type) => type.key === key).label);
+    }
   }
 
   if (result.sourceCount === 0 && result.appliedTypes.length === 0) {
