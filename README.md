@@ -137,12 +137,14 @@ src/                     The unpacked extension (load this folder in Chrome)
     projects.js          Project validation and auto-routing rules
     sync-options.js      Per-project selection of data types
     sync-summary.js      Human-readable sync results
-    config.js            Persisted settings
+    text.js              Small text helpers
   platform/              Chrome API adapters
+    config.js            Persisted project settings (chrome.storage.sync)
     cookie-store.js      Cookies, storage and DevTools-Protocol adapter
     persona-vault.js     Local-only persona storage
     auto-sync-ledger.js  Per-tab record of automatic syncs
-tests/                   Unit tests for the core and storage modules
+tests/                   Unit tests for the core, storage modules, popup and gates
+gates/                   Deterministic architecture gates (see CONTRIBUTING.md)
 scripts/                 Maintenance scripts (build-icons.js renders the PNG icons)
 ```
 

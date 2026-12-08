@@ -12,9 +12,15 @@ All notable changes to this project are documented here. The format follows
 - `minimum_chrome_version` 119, the first version with partitioned-cookie support in the Cookies API.
 - Tests for the cookie layer (host-only and `__Host-` cookies, partition keys, `localhost`
   destinations, failure counting and the DevTools-Protocol fallback) and for concurrent ledger writes.
+- Deterministic gates (`npm run gates`) that enforce the architecture, the storage layout, the
+  manifest permissions and the no-network promise, with a hash lock, CODEOWNERS and Claude Code
+  hooks protecting the rules themselves. UI gates keep colors in tokens, forbid inline styles and
+  keep the popup's ids and classes consistent.
 
 ### Changed
 
+- Popup colors now come from design tokens in `popup.css`; an unused CSS rule was removed.
+- `config.js` moved from `core/` to `platform/`, because it uses `chrome.storage`.
 - Shared hosting platforms (`vercel.app`, `github.io`, `netlify.app`, `pages.dev` and others) are now
   treated as one site per subdomain. Copying a session to another owner's subdomain requires the
   confirmation checkbox unless the destination matches the project's target pattern.

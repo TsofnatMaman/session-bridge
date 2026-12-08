@@ -9,6 +9,32 @@
   --violet: #9b8cff;
   --warning: #ffc36e;
   --danger: #ff9ca7;
+  --accent-10: rgba(156, 242, 204, 0.1);
+  --accent-8: rgba(156, 242, 204, 0.08);
+  --accent-strong-12: rgba(86, 211, 194, 0.12);
+  --accent-strong-13: rgba(86, 211, 194, 0.13);
+  --accent-strong-19: rgba(86, 211, 194, 0.19);
+  --accent-strong-25: rgba(86, 211, 194, 0.25);
+  --accent-strong-48: rgba(86, 211, 194, 0.48);
+  --accent-strong-6: rgba(86, 211, 194, 0.06);
+  --accent-strong-7: rgba(86, 211, 194, 0.07);
+  --danger-10: rgba(255, 156, 167, 0.1);
+  --danger-35: rgba(255, 156, 167, 0.35);
+  --danger-40: rgba(255, 156, 167, 0.4);
+  --danger-8: rgba(255, 156, 167, 0.08);
+  --danger-ink: #ffc3ca;
+  --field: rgba(6, 11, 25, 0.52);
+  --field-dim: rgba(6, 11, 25, 0.35);
+  --ink-on-accent: #06201d;
+  --panel-from: rgba(23, 33, 58, 0.95);
+  --panel-to: rgba(18, 26, 46, 0.94);
+  --shadow: rgba(0, 0, 0, 0.28);
+  --subtle: #7582a1;
+  --violet-13: rgba(155, 140, 255, 0.13);
+  --violet-23: rgba(155, 140, 255, 0.23);
+  --violet-8: rgba(155, 140, 255, 0.08);
+  --warning-9: rgba(255, 195, 110, 0.09);
+  --warning-ink: #ffe2b3;
 }
 
 * {
@@ -20,8 +46,8 @@ body {
   margin: 0;
   color: var(--ink);
   background:
-    radial-gradient(circle at 86% 4%, rgba(155, 140, 255, 0.23), transparent 28%),
-    radial-gradient(circle at 5% 100%, rgba(86, 211, 194, 0.13), transparent 34%), var(--canvas);
+    radial-gradient(circle at 86% 4%, var(--violet-23), transparent 28%),
+    radial-gradient(circle at 5% 100%, var(--accent-strong-13), transparent 34%), var(--canvas);
   font:
     13px/1.45 Inter,
     ui-sans-serif,
@@ -44,7 +70,7 @@ main {
   width: 35px;
   height: 35px;
   flex: none;
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 8px 12px var(--shadow));
 }
 h1 {
   margin: 0;
@@ -58,16 +84,12 @@ h1 {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.intro {
-  margin: 0 0 18px;
-  color: var(--muted);
-}
 .card {
   margin-top: 12px;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: linear-gradient(140deg, rgba(23, 33, 58, 0.95), rgba(18, 26, 46, 0.94));
+  background: linear-gradient(140deg, var(--panel-from), var(--panel-to));
 }
 .card-head {
   display: flex;
@@ -101,13 +123,13 @@ select {
   border-radius: 9px;
   outline: none;
   color: var(--ink);
-  background: rgba(6, 11, 25, 0.52);
+  background: var(--field);
   font: inherit;
 }
 input[type="text"]:focus,
 select:focus {
   border-color: var(--accent-strong);
-  box-shadow: 0 0 0 3px rgba(86, 211, 194, 0.12);
+  box-shadow: 0 0 0 3px var(--accent-strong-12);
 }
 select {
   cursor: pointer;
@@ -125,7 +147,7 @@ select {
   height: 6px;
   border-radius: 50%;
   background: var(--violet);
-  box-shadow: 0 0 0 3px rgba(155, 140, 255, 0.13);
+  box-shadow: 0 0 0 3px var(--violet-13);
   content: "";
 }
 .panel-note {
@@ -138,7 +160,7 @@ select {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: linear-gradient(140deg, rgba(23, 33, 58, 0.95), rgba(18, 26, 46, 0.94));
+  background: linear-gradient(140deg, var(--panel-from), var(--panel-to));
 }
 .panel summary {
   display: flex;
@@ -203,7 +225,7 @@ button {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(6, 11, 25, 0.35);
+  background: var(--field-dim);
 }
 .route-label {
   padding-top: 10px;
@@ -222,7 +244,7 @@ button {
   width: 100%;
   margin-top: 14px;
   padding: 9px 10px;
-  color: #06201d;
+  color: var(--ink-on-accent);
   background: var(--accent-strong);
   font-size: 12px;
 }
@@ -236,8 +258,8 @@ button {
   padding: 9px 11px;
   border-left: 2px solid var(--warning);
   border-radius: 0 9px 9px 0;
-  color: #ffe2b3;
-  background: rgba(255, 195, 110, 0.09);
+  color: var(--warning-ink);
+  background: var(--warning-9);
   font-size: 11px;
 }
 .risk-ack {
@@ -246,10 +268,10 @@ button {
   gap: 9px;
   margin: 8px 0 0;
   padding: 9px 11px;
-  border: 1px solid rgba(255, 156, 167, 0.4);
+  border: 1px solid var(--danger-40);
   border-radius: 9px;
-  color: #ffc3ca;
-  background: rgba(255, 156, 167, 0.08);
+  color: var(--danger-ink);
+  background: var(--danger-8);
   font-size: 11px;
   cursor: pointer;
 }
@@ -289,8 +311,8 @@ button:disabled {
   margin-top: 0;
 }
 .danger {
-  color: #ffc3ca;
-  border-color: rgba(255, 156, 167, 0.35);
+  color: var(--danger-ink);
+  border-color: var(--danger-35);
 }
 .switch-row {
   display: flex;
@@ -336,8 +358,8 @@ button:disabled {
   cursor: pointer;
 }
 .copy-option:has(input:checked) {
-  border-color: rgba(86, 211, 194, 0.48);
-  background: rgba(86, 211, 194, 0.07);
+  border-color: var(--accent-strong-48);
+  background: var(--accent-strong-7);
 }
 .copy-option input[type="checkbox"] {
   width: 16px;
@@ -358,17 +380,17 @@ button:disabled {
   width: 100%;
   margin-top: 18px;
   padding: 11px 13px;
-  color: #06201d;
+  color: var(--ink-on-accent);
   background: linear-gradient(110deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 9px 26px rgba(86, 211, 194, 0.19);
+  box-shadow: 0 9px 26px var(--accent-strong-19);
 }
 .sync-plan {
   margin-top: 14px;
   padding: 10px 12px;
-  border: 1px solid rgba(86, 211, 194, 0.25);
+  border: 1px solid var(--accent-strong-25);
   border-radius: 10px;
   color: var(--muted);
-  background: rgba(86, 211, 194, 0.06);
+  background: var(--accent-strong-6);
   font-size: 11px;
 }
 .sync-plan strong {
@@ -381,26 +403,26 @@ button:disabled {
   border-left: 2px solid var(--violet);
   border-radius: 0 9px 9px 0;
   color: var(--muted);
-  background: rgba(155, 140, 255, 0.08);
+  background: var(--violet-8);
   font-size: 11px;
 }
 .notice[data-tone="ready"] {
   border-color: var(--accent);
-  background: rgba(156, 242, 204, 0.08);
+  background: var(--accent-8);
 }
 .notice[data-tone="success"] {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(156, 242, 204, 0.1);
+  background: var(--accent-10);
 }
 .notice[data-tone="error"] {
   border-color: var(--danger);
-  color: #ffc3ca;
-  background: rgba(255, 156, 167, 0.1);
+  color: var(--danger-ink);
+  background: var(--danger-10);
 }
 footer {
   margin-top: 16px;
-  color: #7582a1;
+  color: var(--subtle);
   font-size: 10px;
 }
 footer p {

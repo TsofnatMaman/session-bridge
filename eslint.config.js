@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ["tests/**/*.js", "scripts/**/*.js", "eslint.config.js"],
+    files: ["tests/**/*.js", "scripts/**/*.js", "gates/**/*.mjs", "eslint.config.js"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",

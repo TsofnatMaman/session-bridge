@@ -1,0 +1,9 @@
+# Together with branch protection ("Require review from Code Owners"), an agent can't
+# change the gates, the manifest, the CI or the lock file without a human review.
+/gates/                         @TsofnatMaman
+/src/manifest.json              @TsofnatMaman
+/eslint.config.js               @TsofnatMaman
+/.claude/                       @TsofnatMaman
+/.github/                       @TsofnatMaman
+/AGENTS.md                      @TsofnatMaman
+/CLAUDE.md                      @TsofnatMaman

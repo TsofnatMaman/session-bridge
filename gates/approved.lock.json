@@ -1,0 +1,22 @@
+{
+  "approvedAt": "2026-12-08T18:36:52.375Z",
+  "files": {
+    ".claude/settings.json": "28dfa6509e7d48294903a5642adad4a7e1164026c517b5bc57766482209af314",
+    ".github/CODEOWNERS": "bd906a2700a47fa242425d4f1641ef9e6043154d8fc81824d622e752eda3a19b",
+    ".github/workflows/ci.yml": "c9ca2cc22a369e6a15c06a171e97b27a57fe348884803237b2206687ebcb2561",
+    "AGENTS.md": "1afc39a517a7c25c5dd315f308cc93ea845cac3d35e6ddc03f755d6f362ad07e",
+    "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+    "eslint.config.js": "61dd81af3f34f75dbb287a14d43efe9be5ed49884e44e487b73853d06a41bb87",
+    "gates/approve.mjs": "18bf9fbf8b34c0ebb4c67c403954e862e8c585bed192715f8457a5bcb13030d7",
+    "gates/gates.config.mjs": "98ef9312195424fbe26a44aa1dac0ffaae09427608a8d4f48e08c1489386106b",
+    "gates/hooks/pre-commit": "f5b7e5509a41a3cc3135c8987a69e9bd0b99dc2a6b45eb1af927b12e8ece2e74",
+    "gates/hooks/protect-files.mjs": "092e29cdbc64134e90ff7e121ad3bff342c8c803891056268caa0ad747cc555e",
+    "gates/hooks/stop-gate.mjs": "d7f6dc67d8e077f3cb38821455403145f34e2f9da25c07fdeab1fb3c9d7b8615",
+    "gates/lib/core.mjs": "9de0f523c6a4f7a90551c1ca0c357555c3321a26fbc83fb5003f3cad45b4c3d2",
+    "gates/rules/architecture.mjs": "47486116db6f6daf4bafb1c27e95755514abbef1323c246afc575741ab4bd672",
+    "gates/rules/misc.mjs": "657c406fd366e6fae4ee56cd5fc921da9a5bb9a0c8999dedb4617fc1cabd3192",
+    "gates/rules/ui.mjs": "0435a689ac6e6f484fce0b85bb07d68814f714d46bee018899b9bdb2cb226dba",
+    "gates/run.mjs": "f323639518cec199d879a5e64b2d0fabe1b1239a39904f6311fa3398b497979a",
+    "src/manifest.json": "e878e1334709e17350bfc3025f4e8edb268367a84a593ae52893675a0bbd15c6"
+  }
+}
