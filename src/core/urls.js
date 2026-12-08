@@ -101,10 +101,48 @@ const TWO_LABEL_PUBLIC_SUFFIXES = new Set([
   "com.co",
 ]);
 
-/** Dependency-free registrable-domain approximation, used only to warn before risky copies. */
+/**
+ * Multi-tenant hosting platforms. Each subdomain belongs to a different owner, and browsers
+ * treat these suffixes like "com": a cookie can never be shared across them.
+ */
+const SHARED_HOSTING_SUFFIXES = [
+  "vercel.app",
+  "netlify.app",
+  "github.io",
+  "pages.dev",
+  "workers.dev",
+  "web.app",
+  "firebaseapp.com",
+  "herokuapp.com",
+  "onrender.com",
+  "fly.dev",
+  "azurewebsites.net",
+  "surge.sh",
+];
+
+/** The shared-hosting suffix a (normalized) host sits under, or "" when it is not on one. */
+export function sharedHostingSuffix(host) {
+  const value = typeof host === "string" ? host.toLowerCase() : "";
+  return SHARED_HOSTING_SUFFIXES.find((suffix) => value.endsWith(`.${suffix}`)) ?? "";
+}
+
+/**
+ * Dependency-free registrable-domain approximation, used only to warn before risky copies.
+ * Hosts on shared-hosting platforms are owned per subdomain, so my-app.vercel.app and
+ * other.vercel.app are different sites even though they share a suffix.
+ */
 export function baseDomain(hostOrUrl) {
   const host = normalizeHost(hostOrUrl);
   if (!host || !host.includes(".") || isIpAddress(host)) return host;
+
+  const shared = sharedHostingSuffix(host);
+  if (shared) {
+    const owner = host
+      .slice(0, -(shared.length + 1))
+      .split(".")
+      .at(-1);
+    return `${owner}.${shared}`;
+  }
 
   const labels = host.split(".");
   if (labels.length <= 2) return host;
@@ -115,11 +153,24 @@ export function baseDomain(hostOrUrl) {
 /**
  * True when copying a session between these hosts hands one site's credentials to
  * an unrelated site, which deserves an explicit confirmation. Local development
- * and sites sharing a registrable domain (including all *.vercel.app) are exempt.
+ * and sites sharing a registrable domain are exempt.
+ *
+ * Previews of one project live under different subdomains of a shared platform such as
+ * vercel.app, so there the project's own target pattern is what proves the destination
+ * is related: pass `targetMatchesProject` when the destination matches it.
  */
-export function needsCrossSiteWarning(sourceHost, targetHost) {
+export function needsCrossSiteWarning(
+  sourceHost,
+  targetHost,
+  { targetMatchesProject = false } = {},
+) {
   if (isLocalDevHost(targetHost) || isLocalDevHost(sourceHost)) return false;
   const source = baseDomain(sourceHost);
   const target = baseDomain(targetHost);
-  return Boolean(source && target && source !== target);
+  if (!source || !target || source === target) return false;
+
+  const sharedSuffix = sharedHostingSuffix(normalizeHost(sourceHost));
+  const sameShared =
+    sharedSuffix && sharedSuffix === sharedHostingSuffix(normalizeHost(targetHost));
+  return !(targetMatchesProject && sameShared);
 }

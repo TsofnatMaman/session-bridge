@@ -9,6 +9,27 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Extension icon (toolbar, extensions page and Chrome Web Store sizes).
+- `minimum_chrome_version` 119, the first version with partitioned-cookie support in the Cookies API.
+- Tests for the cookie layer (host-only and `__Host-` cookies, partition keys, `localhost`
+  destinations, failure counting and the DevTools-Protocol fallback) and for concurrent ledger writes.
+
+### Changed
+
+- Shared hosting platforms (`vercel.app`, `github.io`, `netlify.app`, `pages.dev` and others) are now
+  treated as one site per subdomain. Copying a session to another owner's subdomain requires the
+  confirmation checkbox unless the destination matches the project's target pattern.
+- Target patterns on shared platforms must keep at least three fixed characters next to the wildcard,
+  so patterns such as `*.vercel.app` are rejected.
+- Internal cleanup for readability: the popup renders from one view model split into small render
+  functions, duplicated cookie code is shared, and unreachable fallbacks were removed.
+- README and SECURITY now state that project settings use `chrome.storage.sync`, recommend including
+  the team slug in Vercel patterns and document when the debugger fallback runs.
+
+### Fixed
+
+- Counts in the popup now read "1 cookie" and "1 storage item" instead of "1 cookies".
+- Tabs that finished loading at the same moment could erase each other's auto-sync record, causing a
+  second automatic sync that overwrote a sign-out. The record is now stored per tab.
 
 ## [2.0.0]
 
@@ -26,7 +47,6 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Renamed from "Vercel Preview Session Sync" to **Session Bridge**.
 - Redesigned the popup around a sync-first flow; the popup is now available on every tab.
 - Auto-sync runs once per tab and deployment, tracked in `chrome.storage.session`.
 - Confirmation before deleting a project or persona.

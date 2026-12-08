@@ -1,12 +1,5 @@
 const VAULT_KEY = "persona-vault-v1";
 
-function newPersonaId() {
-  return (
-    globalThis.crypto?.randomUUID?.() ??
-    `persona-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
-}
-
 function cleanLabel(value) {
   return typeof value === "string" ? value.trim().slice(0, 60) : "";
 }
@@ -152,7 +145,7 @@ export async function savePersonaSnapshot({ projectId, personaId = "", label, st
   if (duplicate) {
     throw new Error(`A persona named “${duplicate.label}” already exists in this project.`);
   }
-  const id = existing?.id ?? newPersonaId();
+  const id = existing?.id ?? crypto.randomUUID();
   const snapshot = {
     id,
     label: normalizedLabel,

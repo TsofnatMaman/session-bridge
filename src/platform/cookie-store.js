@@ -125,7 +125,7 @@ function emptyStorageSnapshot() {
   return { localStorage: [], sessionStorage: [] };
 }
 
-/** Reads page storage in the tab's Vercel origin through Chrome's scripting API. */
+/** Reads the tab's Local Storage and Session Storage through Chrome's scripting API. */
 async function readTabStorage(tabId) {
   const [injection] = await chrome.scripting.executeScript({
     target: { tabId },
@@ -169,6 +169,16 @@ export async function readTabState(tabId, syncOptions) {
   };
 }
 
+/** A partitioned cookie follows the user to the destination, so its partition becomes that site. */
+function retargetPartitionKey(partitionKey, targetUrl) {
+  return {
+    topLevelSite: cookieSiteFromUrl(targetUrl),
+    ...(partitionKey.hasCrossSiteAncestor !== undefined
+      ? { hasCrossSiteAncestor: partitionKey.hasCrossSiteAncestor }
+      : {}),
+  };
+}
+
 function shouldSetCookieDomain(cookie, targetUrl) {
   return (
     !cookie.hostOnly &&
@@ -196,12 +206,7 @@ function targetCookieDetails(cookie, target) {
     details.domain = target.url.hostname;
   }
   if (cookie.partitionKey) {
-    details.partitionKey = {
-      topLevelSite: cookieSiteFromUrl(target.url),
-      ...(cookie.partitionKey.hasCrossSiteAncestor !== undefined
-        ? { hasCrossSiteAncestor: cookie.partitionKey.hasCrossSiteAncestor }
-        : {}),
-    };
+    details.partitionKey = retargetPartitionKey(cookie.partitionKey, target.url);
   }
   return details;
 }
@@ -226,12 +231,7 @@ function targetProtocolCookie(cookie, targetUrl) {
     details.domain = targetUrl.hostname;
   }
   if (cookie.partitionKey) {
-    details.partitionKey = {
-      topLevelSite: cookieSiteFromUrl(targetUrl),
-      ...(cookie.partitionKey.hasCrossSiteAncestor !== undefined
-        ? { hasCrossSiteAncestor: cookie.partitionKey.hasCrossSiteAncestor }
-        : {}),
-    };
+    details.partitionKey = retargetPartitionKey(cookie.partitionKey, targetUrl);
   }
   return details;
 }
