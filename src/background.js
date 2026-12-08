@@ -1,4 +1,4 @@
-import { getSettings } from "./core/config.js";
+import { getSettings } from "./platform/config.js";
 import { findAutoSyncProject } from "./core/projects.js";
 import { needsCrossSiteWarning, normalizeHost, originPatternFromUrl } from "./core/urls.js";
 import { hasSelectedSyncOption } from "./core/sync-options.js";

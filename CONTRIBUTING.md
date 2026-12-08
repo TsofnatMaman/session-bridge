@@ -18,7 +18,7 @@ your changes. Reload the extension after editing files.
 
 1. Open an issue first for anything beyond a small fix, so the approach can be agreed.
 2. Create a branch from `main` and keep the change focused on one concern.
-3. Run `npm run check` (lint, formatting and tests) before pushing.
+3. Run `npm run check` (lint, formatting, tests and gates) before pushing.
 4. Open a pull request and fill in the template.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
@@ -33,6 +33,29 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 - Request the minimum permissions; new permissions need a justification in the pull request and an
   entry in the README permissions table.
 - Update `CHANGELOG.md` under an "Unreleased" heading for user-visible changes.
+
+## Gates
+
+`npm run gates` runs deterministic checks that parse the source and fail on any violation. They
+enforce rules that reviews tend to miss, especially in AI-assisted changes:
+
+| Gate                   | Fails when                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `layer-boundaries`     | `core/` uses `chrome`, `document` or `window`, or a layer imports upwards               |
+| `storage-ownership`    | A `chrome.storage` area is used outside the one module that owns it                     |
+| `sync-guard`           | Code that copies sessions is not an approved caller, or skips `needsCrossSiteWarning`   |
+| `no-network`           | `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon` or remote imports appear in `src/` |
+| `no-unsafe-code`       | `eval`, `new Function`, string timers or HTML injection appear in `src/`                |
+| `manifest-permissions` | A permission or host pattern is added, unused, or undeclared                            |
+| `duplicate-exports`    | The same name is exported from two modules                                              |
+| `protected-files`      | A gate, the manifest, the CI workflow or an agent file changed without approval         |
+
+Gates check structure, not correctness. They do not replace review or tests, and a pattern they
+don't recognize can slip through. When a gate fails, fix the code, not the gate.
+
+Protected files are locked by hash in `gates/approved.lock.json`. After reviewing a change to one,
+a maintainer runs `npm run gates:approve` in an interactive terminal. `.github/CODEOWNERS` makes
+that review mandatory on GitHub. Exceptions go in `gates/gates.config.mjs` with a written reason.
 
 ## Manual verification
 

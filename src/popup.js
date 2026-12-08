@@ -1,4 +1,4 @@
-import { getSettings, saveSettings } from "./core/config.js";
+import { getSettings, saveSettings } from "./platform/config.js";
 import {
   defaultTargetPattern,
   findOverlappingProjects,

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Install: cp gates/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+node gates/run.mjs || { echo "Commit blocked: fix the violations above."; exit 1; }

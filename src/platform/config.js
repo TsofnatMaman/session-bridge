@@ -1,4 +1,4 @@
-import { normalizeProject } from "./projects.js";
+import { normalizeProject } from "../core/projects.js";
 
 const DEFAULT_SETTINGS = Object.freeze({
   projects: [],
